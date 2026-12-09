@@ -1,0 +1,43 @@
+name: CI - .NET 9 Unit Tests
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    name: Build e Testes Unitarios (.NET 9 + xUnit)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do Codigo-Fonte
+        uses: actions/checkout@v4
+
+      - name: Configurar SDK do .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restaurar Dependencias (dotnet restore)
+        run: dotnet restore src/UnitTestingTutorial.slnx
+
+      - name: Compilar Solucao (dotnet build)
+        run: dotnet build src/UnitTestingTutorial.slnx --configuration Release --no-restore
+
+      - name: Executar Testes Automatizados e Cobertura (dotnet test)
+        run: |
+          dotnet test src/UnitTestingTutorial.slnx \
+            --configuration Release \
+            --no-build \
+            --verbosity normal \
+            --collect:"XPlat Code Coverage" \
+            --results-directory ./TestResults
+          cp ./TestResults/*/coverage.cobertura.xml ./coverage.cobertura.xml
+
+      - name: Publicar Artefato de Cobertura (Cobertura XML)
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-cobertura-xml
+          path: ./coverage.cobertura.xml
